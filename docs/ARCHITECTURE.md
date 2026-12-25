@@ -207,6 +207,31 @@ leaves it out because rustls
 to that root alone, sigchat stops connecting until its TLS library is
 replaced. Which root the servers use today has not been checked.
 
+### Servers that are not Signal's
+
+Built with the feature `custom-server`, sigchat connects to one other
+server that runs Signal's server software, and never to Signal's. The
+server is fixed when sigchat is built, by a JSON file. A build without the
+feature contains none of this.
+
+```sh
+SIGCHAT_SERVER_FILE=/absolute/path/server.json \
+  cargo build --release -p sigchat --features hosted,custom-server
+```
+
+| Field | Content |
+|---|---|
+| `service_url` | address of the chat server; the app shows its host name at start |
+| `storage_url` | address of the storage server, which holds the groups |
+| `cdn_urls` | addresses of the servers for attachments, by number: `{"0": "https://..."}` |
+| `certificate_authority` | the root certificates, in PEM, that sigchat accepts; no others are |
+| `unidentified_sender_trust_roots` | list of the server's public keys for sealed sender, in base64 |
+| `zkgroup_server_public_params` | the server's public zkgroup parameters, in base64 |
+
+The feature is meant for tests so far. It has not run on a device, and an
+account linked with one kind of build must not be opened with the other:
+link again on empty storage.
+
 ### The account
 
 sigchat is a linked device and leaves the account to the phone. It

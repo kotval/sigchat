@@ -1,12 +1,13 @@
 # Testing sigchat
 
-There are four ways to test a change. They differ in how long they take
+There are five ways to test a change. They differ in how long they take
 and how much of the real system they include.
 
 | | What runs | Time | What it does not show |
 |---|---|---|---|
 | Unit tests | the logic of the crates, as ordinary Rust tests on your computer | seconds, once built | anything between processes: the screen, the PDDB (the Precursor's encrypted storage), linking |
 | [Hosted mode](hosted/README.md) | Xous, its services and sigchat as Linux programs, with the screen in a window and the real Signal servers | minutes | the Precursor's processor, Wi-Fi chip, network code and timing |
+| [Test server](signal-server/README.md) | sigchat's worker against a Signal server on your computer, with accounts made for the test | about 5 minutes | the screen, the PDDB, groups, attachments, and what Signal's real servers do |
 | Renode | an image like the device's, in an emulator | minutes | sigchat's screen, which never appears, and the network: the robots, as test scripts for Renode are called, do not use it |
 | [Precursor](precursor/README.md) | the device itself, watched over its serial port | about 30 minutes to build and flash, and you need a Precursor | the inside of the running program: there is no debugger, so you see the screen and, through a Raspberry Pi, the serial log |
 
@@ -28,13 +29,14 @@ tests/ci/run.sh t0 t1
 | `t0` | `cargo metadata --locked`, rustfmt on all five crates, trailing whitespace, shell syntax, a check that no log call prints an account identifier or message text in full, and the tests of the capability check described below |
 | `t1` | `cargo check` and the unit tests of every crate, with the feature `hosted` |
 | `t3` | release build of sigchat for the device; needs the [Xous library](../BUILDING.md#pin-the-rust-toolchain) |
+| `server` | links sigchat's worker and exchanges messages; needs the server that [`signal-server/server.sh up`](signal-server/README.md) starts |
 | `deny` | `cargo deny` on advisories, bans and sources, but not licences; skipped with a message if cargo-deny is not installed |
 | `hw-preflight` | read-only look at the rig, a Raspberry Pi that carries the Precursor's debug board: is the device there, is the serial log running and free of panics, is nothing being flashed; needs `PI_HOST` |
 | `hw-device` | flashes, through the rig, the image you built and runs the [device test](precursor/README.md#the-device-test); needs a device that is already linked, `PI_HOST`, `PIN_FILE` and `EXPECT_SHA256` |
 
 Without arguments the script lists the tiers and the variables it reads.
 There is no `t2`. Each step prints one line, `PASS` or `FAIL`; the steps
-of the first four tiers leave their logs in `target/ci/`.
+of all but the last two leave their logs in `target/ci/`.
 
 `t0` checks the format with a dated nightly, because `rustfmt.toml` sets
 options that stable rustfmt does not have. To install it:
@@ -45,7 +47,8 @@ rustup component add rustfmt --toolchain nightly-2026-09-07
 ```
 
 On GitHub, `ci.yml` runs `t0`, `t1`, `t3` and `deny` for every pull
-request and every push to `main`. Two more workflows run weekly and on
+request and every push to `main`. `signal-server.yml` does the same with
+the test server and `server`. Two more workflows run weekly and on
 demand. `renode-ci.yml` builds an image and runs the smoke robot, which
 checks only that the image boots and sigchat starts.
 `capability-parity.yml` compares the capabilities that Signal's server

@@ -43,6 +43,8 @@ verbose-pii = ["xous-signal-worker/verbose-pii"]
 
 verbose-upstream-logs = []
 
+custom-server = ["xous-signal-worker/custom-server"]
+
 [dependencies]
 log = "0.4.14"
 num-derive = { version = "0.4.2", default-features = false }

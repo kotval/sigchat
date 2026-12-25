@@ -7,7 +7,7 @@ Read-only; no build needed.
 Fetches (raw, over HTTPS):
   - signalapp/Signal-Server default branch:
       service/.../storage/DeviceCapability.java
-  - tunnell/libsignal-service-rs AT THE REV PINNED in sigchat Cargo.toml
+  - kotval/libsignal-service-rs AT THE REV PINNED in sigchat Cargo.toml
     ([patch."https://github.com/whisperfish/libsignal-service-rs"]):
       src/push_service/linking.rs   (LinkCapabilities)
       src/websocket/account.rs      (DeviceCapabilities)
@@ -30,7 +30,7 @@ SERVER_URL = (
     "service/src/main/java/org/whispersystems/textsecuregcm/storage/"
     "DeviceCapability.java"
 )
-FORK_RAW = "https://raw.githubusercontent.com/tunnell/libsignal-service-rs/{rev}/{path}"
+FORK_RAW = "https://raw.githubusercontent.com/kotval/libsignal-service-rs/{rev}/{path}"
 LINKING_PATH = "src/push_service/linking.rs"
 ACCOUNT_PATH = "src/websocket/account.rs"
 
@@ -61,7 +61,7 @@ def pinned_fork_rev():
     text = CARGO_TOML.read_text()
     m = re.search(
         r'libsignal-service\s*=\s*\{[^}]*git\s*=\s*"https://github\.com/'
-        r'tunnell/libsignal-service-rs"[^}]*rev\s*=\s*"([0-9a-f]{7,40})"',
+        r'kotval/libsignal-service-rs"[^}]*rev\s*=\s*"([0-9a-f]{7,40})"',
         text,
     )
     if not m:

@@ -1,0 +1,19 @@
+# Flatline without calls and without Traefik (edge.yaml takes its place), with its images pinned.
+traefikResources: {enabled: false}
+callingServiceFrontend: {enabled: false}
+callingServiceBackend: {enabled: false}
+coturn: {enabled: false}
+whisperService:
+  # built by server.sh from the Dockerfile here
+  image: {repository: docker.io/library/sigchat-whisper-service, tag: linking, pullPolicy: Never}
+  startupProbe: {failureThreshold: 180}
+storageService:
+  image:
+    tag: main@sha256:7a36ecaaa6f58ada17b22765fd56c6663662417983f15762fa6303daa481eec4
+    pullPolicy: IfNotPresent
+  startupProbe: {failureThreshold: 180}
+registrationService:
+  image:
+    tag: main@sha256:56e6f73d722b801d0281a6bbe9cfd83f65952b5a7cbbe4eae2fabf7ceed33d2c
+    pullPolicy: IfNotPresent
+  startupProbe: {failureThreshold: 180}

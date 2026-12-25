@@ -10,6 +10,8 @@ publish.workspace = true
 [features]
 link-uri-uart = []
 verbose-pii = ["presage-store-pddb/verbose-pii"]
+# connects to the server described by the file in SIGCHAT_SERVER_FILE instead of Signal's
+custom-server = ["xous-net-bridge/custom-server", "dep:serde_json"]
 
 [dependencies]
 presage = { git = "https://github.com/whisperfish/presage", rev = "600c4ed" }
@@ -30,9 +32,14 @@ xous-net-bridge = { path = "../xous-net-bridge" }
 
 tracing = "0.1"
 log = "0.4"
+serde_json = { version = "1", optional = true }
 
 [dev-dependencies]
 async-trait = "0.1"
 base64 = "0.22"
 rand = "0.9"
 serde_json = "1"
+
+[[test]]
+name = "custom_server"
+required-features = ["custom-server"]

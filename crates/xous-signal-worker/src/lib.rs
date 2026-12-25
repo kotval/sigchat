@@ -1,5 +1,6 @@
 mod cmd;
 mod refusal;
+pub mod server;
 
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
@@ -10,12 +11,10 @@ use async_executor::LocalExecutor;
 pub use cmd::{Cmd, Event};
 use futures_lite::future::block_on;
 use presage::Manager;
-use presage::libsignal_service::configuration::SignalServers;
 use presage::libsignal_service::transport;
 use presage::manager::Registered;
 use presage_store_pddb::PddbStore;
 use refusal::RefusalWatch;
-use xous_net_bridge::{SyncHttpClient, signal_production_roots};
 
 const WORKER_THREAD: &str = "signal-worker";
 const WORKER_STACK_BYTES: usize = 2 * 1024 * 1024;
@@ -43,10 +42,7 @@ pub fn run_signal_worker(store: PddbStore, cmd_rx: Receiver<Cmd>, event_tx: Send
         .name(WORKER_THREAD.into())
         .stack_size(WORKER_STACK_BYTES)
         .spawn(move || {
-            let http = SyncHttpClient::new(
-                signal_production_roots(),
-                format!("sigchat/{}", env!("CARGO_PKG_VERSION")),
-            );
+            let http = server::http_client(format!("sigchat/{}", env!("CARGO_PKG_VERSION")));
             worker_main(store, Arc::new(http), cmd_rx, event_tx)
         })
         .expect("spawn signal-worker thread")
@@ -342,7 +338,7 @@ async fn handle_link_device(
 
     log::info!("worker/link: calling Manager::link_secondary_device");
     let (link_result, _) = future::join(
-        Manager::link_secondary_device(store, SignalServers::Production, device_name, url_tx),
+        Manager::link_secondary_device(store, server::signal_servers(), device_name, url_tx),
         forwarder,
     )
     .await;

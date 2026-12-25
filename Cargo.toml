@@ -70,7 +70,7 @@ curve25519-dalek = { git = "https://github.com/tunnell/curve25519-dalek", rev = 
 curve25519-dalek-derive = { git = "https://github.com/tunnell/curve25519-dalek", rev = "1d8cf48a484db9628cf56eff0a6cd0f8d48f3b79" }
 
 [patch."https://github.com/whisperfish/libsignal-service-rs"]
-libsignal-service = { git = "https://github.com/tunnell/libsignal-service-rs", rev = "96bcdf8eb69bd25d3f9770295535222540b6f491" }
+libsignal-service = { git = "https://github.com/kotval/libsignal-service-rs", rev = "b432b0a3a597b9f986f555fe8775fd1f378d360d" }
 
 [patch."https://github.com/whisperfish/presage"]
 presage = { git = "https://github.com/tunnell/presage", rev = "e8eaee58063a73947ee4753b3f8dfa0e5dd60302" }

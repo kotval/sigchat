@@ -10,6 +10,8 @@ usage: tests/ci/run.sh <tier>...
                 capability check
   t1            hosted check and the unit tests of every crate
   t3            rv32 release build of the sigchat binary
+  server        link and exchange messages with the server that
+                tests/signal-server/server.sh started
   deny          cargo deny check of advisories, bans and sources
   hw-preflight  read-only check of the Pi rig (needs PI_HOST)
   hw-device     flash the built image through the Pi and test it on the
@@ -79,6 +81,16 @@ for tier in "$@"; do
         step t3-rv32-sigchat cargo build --locked --release \
             --target riscv32imac-unknown-xous-elf \
             -p sigchat --features pddb-real,precursor
+        ;;
+    server)
+        description="$PWD/tests/signal-server/run/server.json"
+        [ -f "$description" ] || { echo "FAIL server: run tests/signal-server/server.sh up first"; exit 2; }
+        # Without optimisation the code overflows the stack of the worker thread.
+        step server-test env SIGCHAT_SERVER_FILE="$description" \
+            CARGO_PROFILE_DEV_OPT_LEVEL=1 CARGO_PROFILE_TEST_OPT_LEVEL=1 \
+            cargo test --locked -p xous-signal-worker --features custom-server \
+            --test custom_server -- --nocapture
+        [ $fail -ne 0 ] || grep ' ms  ' "$log/server-test.log"
         ;;
     deny)
         if cargo deny --version > /dev/null 2>&1; then
