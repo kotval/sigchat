@@ -67,6 +67,10 @@ unsafe extern "Rust" fn __getrandom_v03_custom(dest: *mut u8, len: usize) -> Res
     })
 }
 
+#[cfg(feature = "alloc-stats")]
+#[global_allocator]
+static ALLOC: xous_signal_worker::alloc_stats::CountingAlloc = xous_signal_worker::alloc_stats::CountingAlloc;
+
 const CHAN_CAP: usize = 16;
 
 use crate::dialogue::{SendStatus, ThreadMessage};
@@ -1566,6 +1570,8 @@ fn wrapped_main() -> ! {
     } else {
         panic!("Unsupported syscall!");
     }
+    #[cfg(feature = "alloc-stats")]
+    xous_signal_worker::alloc_stats::calibrate();
 
     let xns = xous_names::XousNames::new().unwrap();
     let sid = xns.register_name(SERVER_NAME_SIGCHAT, None).expect("can't register server");

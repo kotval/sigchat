@@ -42,7 +42,7 @@ cd "$REPO_ROOT"
 cargo build --release \
     --target riscv32imac-unknown-xous-elf \
     -p sigchat \
-    --features pddb-real,precursor \
+    --features "pddb-real,precursor${SIGCHAT_FEATURES:+,$SIGCHAT_FEATURES}" \
     > "$BUILD_LOG" 2>&1 || {
         echo "sigchat build FAILED — see $BUILD_LOG" >&2
         tail -50 "$BUILD_LOG" >&2
@@ -62,6 +62,7 @@ cd "$XOUS_CORE_DIR"
 cargo xtask app-image-xip \
     "sigchat:$SIGCHAT_BIN" \
     --kernel-feature big-heap \
+    ${XOUS_FEATURES:+--feature "$XOUS_FEATURES"} \
     --git-describe "$GIT_DESCRIBE" \
     --git-rev "$GIT_REV" \
     </dev/null >> "$BUILD_LOG" 2>&1 || {

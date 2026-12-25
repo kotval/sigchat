@@ -1,3 +1,5 @@
+#[cfg(feature = "alloc-stats")]
+pub mod alloc_stats;
 mod cmd;
 mod refusal;
 
@@ -1132,6 +1134,8 @@ async fn handle_send(
 
     let timestamp = send.timestamp;
     let _perf_handle_send_start = std::time::Instant::now();
+    #[cfg(feature = "alloc-stats")]
+    let heap_mark = alloc_stats::mark();
     log::info!(
         "perf/cold-send: START ts={} body_len={} recipient={}",
         timestamp,
@@ -1205,6 +1209,8 @@ async fn handle_send(
         ));
         let outcome = send_fut.catch_unwind().await;
         let pipeline_ms = pipeline_start.elapsed().as_millis() as u64;
+        #[cfg(feature = "alloc-stats")]
+        heap_mark.report("pipeline");
         log::info!(
             "perf/send: manager.send_message returned ts={} attempt={} pipeline_ms={} result={:?}",
             timestamp,
@@ -1268,6 +1274,8 @@ async fn handle_send(
                     attempt,
                     _perf_handle_send_start.elapsed().as_millis()
                 );
+                #[cfg(feature = "alloc-stats")]
+                heap_mark.report("send");
                 let _ = event_tx.send(Event::SendComplete { timestamp }).await;
                 return;
             }
