@@ -91,12 +91,18 @@ pub struct PddbKeyList {
 }
 
 pub const PDDB_BUF_DATA_LEN: usize = 4072;
+/// What one encrypted page of the PDDB holds. Values shorter than this share pages with others.
+pub const PDDB_PAGE_LEN: usize = 4064;
+/// In `PddbBuf::flags` of a write: the key ends where the written data ends.
+pub const WRITE_TRUNCATE: u8 = 0xA5;
+/// The answer of a PDDB that knows the flag.
+pub const WRITE_TRUNCATED: u8 = 0x5A;
 
 #[repr(C, align(4096))]
 pub struct PddbBuf {
     pub token: ApiToken,
     pub retcode: PddbRetcode,
-    pub reserved: u8,
+    pub flags: u8,
     pub len: u16,
     pub position: u64,
     pub data: [u8; PDDB_BUF_DATA_LEN],

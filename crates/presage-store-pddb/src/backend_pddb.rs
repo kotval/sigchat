@@ -1,6 +1,6 @@
 #![cfg(feature = "pddb-backend")]
 
-use std::io::{Read, Write};
+use std::io::Read;
 use std::sync::{Arc, Mutex};
 
 use xous_pddb_ipc::{ErrorKind as IpcErrorKind, KeyHandle, OpenOptions, PddbClient};
@@ -71,14 +71,7 @@ impl KvBackend for PddbBackend {
         let _perf_start = std::time::Instant::now();
         let _perf_val_len = value.len();
         let guard = self.lock()?;
-        match guard.delete_key(dict, key) {
-            Ok(()) => {}
-            Err(e) if e.kind == IpcErrorKind::NotFound => {}
-            Err(e) => return Err(map_ipc_err(e, "put: pre-delete")),
-        }
-        let mut handle =
-            guard.open(dict, key, OpenOptions::create_all()).map_err(|e| map_ipc_err(e, "open for write"))?;
-        handle.write_all(value).map_err(|e| Error::backend(format!("write: {}", e)))?;
+        guard.put(dict, key, value).map_err(|e| map_ipc_err(e, "put"))?;
         tracing::info!(
             "perf/store: PddbBackend::put dict={:?} key={:?} len={} ms={}",
             dict,

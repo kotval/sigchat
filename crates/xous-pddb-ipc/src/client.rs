@@ -6,8 +6,8 @@ use xous_ipc::Buffer;
 
 use crate::api::{
     ApiToken, DICT_NAME_LEN, Error, ErrorKind, KEY_NAME_LEN, MAX_PDDBKLISTLEN, Opcode, PDDB_BUF_DATA_LEN,
-    PddbBuf, PddbDictRequest, PddbKeyList, PddbKeyRequest, PddbRequestCode, PddbRetcode, SERVER_NAME_PDDB,
-    SERVER_NAME_PDDB_POLLER,
+    PDDB_PAGE_LEN, PddbBuf, PddbDictRequest, PddbKeyList, PddbKeyRequest, PddbRequestCode, PddbRetcode,
+    SERVER_NAME_PDDB, SERVER_NAME_PDDB_POLLER, WRITE_TRUNCATE, WRITE_TRUNCATED,
 };
 
 #[derive(Debug)]
@@ -97,6 +97,34 @@ impl PddbClient {
             PddbRequestCode::NotFound => Err(Error::new(ErrorKind::NotFound, "dict/key not found")),
             other => Err(Error::new(ErrorKind::Internal, format!("KeyRequest: {:?}", other))),
         }
+    }
+
+    /// Makes `value` the whole contents of a key, and creates the key if it is missing.
+    ///
+    /// Every call that changes the PDDB writes several FLASH pages, so a value that fits in one page is
+    /// replaced with a single call. Longer ones are deleted first: overwriting them page by page could leave
+    /// a mix of old and new data if the power fails.
+    pub fn put(&self, dict: &str, key: &str, value: &[u8]) -> Result<(), Error> {
+        let mut opts = OpenOptions::create_all();
+        if value.len() < PDDB_PAGE_LEN {
+            opts.alloc_hint = Some(reservation(value.len()));
+            if self.open(dict, key, opts)?.replace(value).map_err(write_error)? {
+                return Ok(());
+            }
+            // this PDDB cannot truncate, so the end of a longer old value may still be there
+        }
+        match self.delete_key(dict, key) {
+            Err(e) if e.kind != ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+        // no reservation: allocating the pages ahead costs more writes than adding them one by one
+        opts.alloc_hint = None;
+        let mut handle = self.open(dict, key, opts)?;
+        // whole pages, because a write that ends inside a page makes the next one write that page again
+        for page in value.chunks(PDDB_PAGE_LEN) {
+            handle.write_all(page).map_err(write_error)?;
+        }
+        Ok(())
     }
 
     pub fn delete_key(&self, dict: &str, key: &str) -> Result<(), Error> {
@@ -270,6 +298,19 @@ impl OpenOptions {
     pub fn create_all() -> Self { Self { create_dict: true, create_key: true, alloc_hint: None } }
 }
 
+/// Space to reserve for a value shorter than a page. The room to grow saves moving the key when a record gets
+/// a little longer.
+fn reservation(len: usize) -> usize { (len + len / 4 + 32).min(PDDB_PAGE_LEN - 1) }
+
+fn write_error(e: io::Error) -> Error {
+    let kind = match e.kind() {
+        io::ErrorKind::OutOfMemory => ErrorKind::NoFreeSpace,
+        io::ErrorKind::PermissionDenied => ErrorKind::AccessDenied,
+        _ => ErrorKind::Internal,
+    };
+    Error::new(kind, format!("write: {}", e))
+}
+
 pub struct KeyHandle<'a> {
     conn: CID,
     token: ApiToken,
@@ -315,17 +356,27 @@ impl<'a> Read for KeyHandle<'a> {
     }
 }
 
-impl<'a> Write for KeyHandle<'a> {
-    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        if buf.is_empty() {
-            return Ok(0);
+impl<'a> KeyHandle<'a> {
+    /// Overwrites the key from its start and ends it after `value`, which must fit in one message. Returns
+    /// false if the PDDB wrote the data but does not know how to shorten a key.
+    fn replace(&mut self, value: &[u8]) -> io::Result<bool> {
+        assert!(value.len() <= PDDB_BUF_DATA_LEN);
+        self.pos = 0;
+        let written = self.send(value, WRITE_TRUNCATE)?;
+        if written != value.len() {
+            return Err(io::Error::other("server wrote less than supplied"));
         }
+        Ok(PddbBuf::from_slice_mut(self.buf.as_mut()).flags == WRITE_TRUNCATED)
+    }
+
+    fn send(&mut self, buf: &[u8], flags: u8) -> io::Result<usize> {
         let writelen = {
             let pbuf = PddbBuf::from_slice_mut(self.buf.as_mut());
             pbuf.token = self.token;
             let n = if buf.len() <= PDDB_BUF_DATA_LEN { buf.len() } else { PDDB_BUF_DATA_LEN };
             pbuf.data[..n].copy_from_slice(&buf[..n]);
             pbuf.len = n as u16;
+            pbuf.flags = flags;
             pbuf.retcode = PddbRetcode::Uninit;
             pbuf.position = self.pos;
             n
@@ -350,6 +401,12 @@ impl<'a> Write for KeyHandle<'a> {
             }
             other => Err(io::Error::other(format!("WriteKey retcode {:?}", other))),
         }
+    }
+}
+
+impl<'a> Write for KeyHandle<'a> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        if buf.is_empty() { Ok(0) } else { self.send(buf, 0) }
     }
 
     fn flush(&mut self) -> io::Result<()> { Ok(()) }
