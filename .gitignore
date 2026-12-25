@@ -20,3 +20,6 @@ snapshots/
 
 # Per-robot renode-test results (run-renode-tests.sh -r dirs)
 tests/renode/renode-results/
+
+# The test server: its certificate, its Kubernetes configuration and Flatline
+tests/signal-server/run/
