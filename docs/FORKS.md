@@ -7,7 +7,8 @@ the base and the commit of each fork, says what the commits change and
 why, and records what has been offered upstream.
 
 The forks are kept under the maintainer's account,
-[github.com/tunnell](https://github.com/tunnell).
+[github.com/tunnell](https://github.com/tunnell), except libsignal-service-rs,
+which is at [github.com/kotval](https://github.com/kotval).
 
 ## The operating system: xous-core
 
@@ -62,7 +63,7 @@ and `Cargo.lock` records the same commits.
 | Crate | Original and base | Fork and branch | Pinned commit |
 |---|---|---|---|
 | presage | [whisperfish/presage](https://github.com/whisperfish/presage) at `600c4ed` (2026-04-19) | [tunnell/presage](https://github.com/tunnell/presage), `xous-600c4ed` | `e8eaee58063a73947ee4753b3f8dfa0e5dd60302` |
-| libsignal-service (repository libsignal-service-rs) | [whisperfish/libsignal-service-rs](https://github.com/whisperfish/libsignal-service-rs) at `782c0d6` (2026-04-04) | [tunnell/libsignal-service-rs](https://github.com/tunnell/libsignal-service-rs), `xous-782c0d6` | `96bcdf8eb69bd25d3f9770295535222540b6f491` |
+| libsignal-service (repository libsignal-service-rs) | [whisperfish/libsignal-service-rs](https://github.com/whisperfish/libsignal-service-rs) at `782c0d6` (2026-04-04) | [kotval/libsignal-service-rs](https://github.com/kotval/libsignal-service-rs), `sigchat` | `b432b0a3a597b9f986f555fe8775fd1f378d360d` |
 | curve25519-dalek and its derive crate | [betrusted-io/curve25519-dalek](https://github.com/betrusted-io/curve25519-dalek) at `16e087ab9` (4.1.2) | [tunnell/curve25519-dalek](https://github.com/tunnell/curve25519-dalek), `xous-signal-4.1.3` | `1d8cf48a484db9628cf56eff0a6cd0f8d48f3b79` |
 
 To read a difference, open the comparison below or run
@@ -97,9 +98,11 @@ here because the base is older.
 
 ### libsignal-service-rs
 
-Seven commits, 24 files
-([compare](https://github.com/whisperfish/libsignal-service-rs/compare/782c0d6...tunnell:libsignal-service-rs:xous-782c0d6)).
-This is the largest of the three.
+Nine commits
+([compare](https://github.com/whisperfish/libsignal-service-rs/compare/782c0d6...kotval:libsignal-service-rs:sigchat)).
+This is the largest of the three. The first seven are those of
+[tunnell/libsignal-service-rs](https://github.com/tunnell/libsignal-service-rs),
+branch `xous-782c0d6`.
 
 - Network access goes through an interface that sigchat implements.
   The original uses reqwest and tokio, which do not compile for Xous.
@@ -115,6 +118,11 @@ This is the largest of the three.
 - One-time prekeys are made 25 at a time, not 100. The device's flash
   memory is slow, and the larger batch outlasted the connection and
   started again without end.
+- With the feature `custom-server`, off by default, an application can
+  describe a server that is not Signal's.
+- An account can be registered. The original signs in for an account that
+  does not exist yet, which the server refuses. sigchat registers none;
+  its tests do.
 
 Offered upstream: the keepalive change only, as pull request
 [431](https://github.com/whisperfish/libsignal-service-rs/pull/431),

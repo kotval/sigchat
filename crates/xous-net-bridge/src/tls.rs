@@ -88,7 +88,7 @@ pub fn signal_production_roots() -> RootCertStore {
         .expect("Signal production root CA bundled at build time should parse")
 }
 
-fn parse_pem_roots(pem: &[u8]) -> io::Result<RootCertStore> {
+pub fn parse_pem_roots(pem: &[u8]) -> io::Result<RootCertStore> {
     let mut reader = std::io::BufReader::new(pem);
     let mut store = RootCertStore::empty();
     for cert in rustls_pemfile::certs(&mut reader) {

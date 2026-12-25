@@ -68,6 +68,6 @@ allow-git = [
   "https://github.com/smol-rs/event-listener",
   "https://github.com/smol-rs/futures-lite",
   "https://github.com/tunnell/curve25519-dalek",
-  "https://github.com/tunnell/libsignal-service-rs",
+  "https://github.com/kotval/libsignal-service-rs",
   "https://github.com/tunnell/presage",
 ]

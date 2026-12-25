@@ -20,6 +20,7 @@ use sigchat::SigChat;
 use uuid::Uuid;
 use xous::{CID, Message};
 use xous_ipc::Buffer;
+use xous_signal_worker::server::service_host;
 use xous_signal_worker::{Cmd, Event, run_signal_worker};
 
 #[cfg(target_os = "xous")]
@@ -852,8 +853,6 @@ fn boot_subline(label: &str, value: &str) -> String {
     format!("    {} {} {}", label, ".".repeat(dots), value)
 }
 
-const SIGNAL_SERVICE_HOST: &str = "chat.signal.org";
-
 fn boot_post(app: &mut AppStub, sigchat: &SigChat, text: &str) {
     app.boot_ts += 1;
     sigchat.post_add("boot", app.boot_ts, &nbsp(text));
@@ -885,7 +884,7 @@ fn show_boot(app: &mut AppStub, sigchat: &SigChat, store_mounted: bool) {
     boot_post(app, sigchat, &boot_pddb_line(store_mounted, &pddb_basis_name()));
     boot_post(app, sigchat, &boot_line("signal status", "off"));
     app.boot_servers_ts = Some(app.boot_ts);
-    boot_post(app, sigchat, &boot_subline("address", SIGNAL_SERVICE_HOST));
+    boot_post(app, sigchat, &boot_subline("address", service_host()));
     app.render(sigchat);
 }
 
@@ -3170,10 +3169,11 @@ mod tests {
         }
     }
 
+    #[cfg(not(feature = "custom-server"))]
     #[test]
     fn boot_subline_hangs_under_its_parent_and_keeps_the_column_rule() {
         let parent = boot_line("signal status", "connected");
-        let child = boot_subline("address", SIGNAL_SERVICE_HOST);
+        let child = boot_subline("address", service_host());
         assert_eq!(parent, "> signal status ...... connected");
         assert_eq!(child, "    address .... chat.signal.org");
         assert_eq!(parent.chars().count(), BOOT_RULE_COLS);
@@ -3181,10 +3181,11 @@ mod tests {
         assert!(child.starts_with("    ") && !child.starts_with("> "), "child carries no marker");
     }
 
+    #[cfg(not(feature = "custom-server"))]
     #[test]
     fn boot_address_line_matches_the_configured_service_host() {
-        assert_eq!(SIGNAL_SERVICE_HOST, "chat.signal.org");
-        assert!(!SIGNAL_SERVICE_HOST.contains("://"), "host only, the scheme would break the rule");
+        assert_eq!(service_host(), "chat.signal.org");
+        assert!(!service_host().contains("://"), "host only, the scheme would break the rule");
     }
 
     #[test]
