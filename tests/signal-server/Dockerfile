@@ -8,6 +8,10 @@ FROM eclipse-temurin:24-jdk@sha256:7493205ffe6caa8074fa8a06a276bb1c5ac41d3dd0fd4
 COPY --from=published /app /app
 WORKDIR /src
 COPY org/whispersystems/textsecuregcm/WhisperServerService.java .
+# The server drops a WebSocket that is silent for 60 or 90 seconds. An emulated device (tests/chat) lives
+# slower than that, and its keepalives come too late.
+RUN sed -i -E '/new WebSocketEnvironment<>/,/;/ s/Duration\.ofMillis\([0-9]+\)/Duration.ofMinutes(10)/' \
+      WhisperServerService.java && [ "$(grep -c 'Duration.ofMinutes(10));' WhisperServerService.java)" -ge 2 ]
 RUN javac -proc:none -nowarn -d out -cp '/app/classes:/app/libs/*' WhisperServerService.java
 
 FROM published

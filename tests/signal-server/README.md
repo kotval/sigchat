@@ -42,6 +42,8 @@ runs today.
   its main service with one class from the branch `device-linking` of
   [kotval/flatline-whisper-service](https://github.com/kotval/flatline-whisper-service),
   where it is on again.
+  It also raises the time after which the server drops a silent
+  connection, for the slow devices of [the chat test](../chat/README.md).
 - Flatline's commit and its own images are pinned by hash. The images
   that its chart brings along, such as redis, are pinned by version.
 

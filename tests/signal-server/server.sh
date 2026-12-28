@@ -37,7 +37,7 @@ certificates() {
         -keyout ca.key -out ca.pem 2> /dev/null
     openssl req -newkey rsa:2048 -nodes -sha256 -subj "/CN=localhost" \
         -keyout tls.key -out tls.csr 2> /dev/null
-    printf 'subjectAltName=DNS:localhost\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n' > tls.ext
+    printf 'subjectAltName=DNS:localhost,DNS:signal.test\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n' > tls.ext
     openssl x509 -req -sha256 -days 3650 -in tls.csr -CA ca.pem -CAkey ca.key -CAcreateserial \
         -extfile tls.ext -out tls.crt 2> /dev/null
 }
@@ -65,15 +65,20 @@ describe() {
 import json, re, sys
 out = sys.argv[1]
 settings = open(f"{out}/flatline/charts/flatline/files/whisper-service/dev.yml").read()
-json.dump({
-    "service_url": "https://localhost:18443",
-    "storage_url": "https://localhost:18444",
-    "cdn_urls": {"0": "https://localhost:18445", "3": "https://localhost:18446"},
+def describe(host, name):
+  json.dump({
+    "service_url": f"https://{host}:18443",
+    "storage_url": f"https://{host}:18444",
+    "cdn_urls": {"0": f"https://{host}:18445", "3": f"https://{host}:18446"},
     "certificate_authority": open(f"{out}/ca.pem").read(),
     # The public half of the key that signs sender certificates in Flatline's development setup.
     "unidentified_sender_trust_roots": ["BS50DVku0RuHuV5TXgNKHanKFCQ9rHlDtnMR0JREO+cB"],
     "zkgroup_server_public_params": re.search(r"^  serverPublic: (\S+)", settings, re.M)[1],
-}, open(f"{out}/server.json", "w"), indent=2)
+  }, open(f"{out}/{name}", "w"), indent=2)
+
+describe("localhost", "server.json")
+# For the emulated devices of tests/chat, where localhost is the device itself.
+describe("signal.test", "server-renode.json")
 PY
 }
 

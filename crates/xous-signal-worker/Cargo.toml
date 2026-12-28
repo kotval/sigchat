@@ -43,3 +43,7 @@ serde_json = "1"
 [[test]]
 name = "custom_server"
 required-features = ["custom-server"]
+
+[[example]]
+name = "test_phones"
+required-features = ["custom-server"]
