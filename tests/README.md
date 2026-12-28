@@ -1,6 +1,6 @@
 # Testing sigchat
 
-There are five ways to test a change. They differ in how long they take
+There are six ways to test a change. They differ in how long they take
 and how much of the real system they include.
 
 | | What runs | Time | What it does not show |
@@ -8,6 +8,7 @@ and how much of the real system they include.
 | Unit tests | the logic of the crates, as ordinary Rust tests on your computer | seconds, once built | anything between processes: the screen, the PDDB (the Precursor's encrypted storage), linking |
 | [Hosted mode](hosted/README.md) | Xous, its services and sigchat as Linux programs, with the screen in a window and the real Signal servers | minutes | the Precursor's processor, Wi-Fi chip, network code and timing |
 | [Test server](signal-server/README.md) | sigchat's worker against a Signal server on your computer, with accounts made for the test | about 5 minutes | the screen, the PDDB, groups, attachments, and what Signal's real servers do |
+| [Chat](chat/README.md) | two devices with Xous and sigchat that write to each other through that server, in hosted mode and then in Renode | 1 minute hosted, 25 in Renode, once built | what Signal's real servers do; groups, attachments |
 | Renode | an image like the device's, in an emulator | minutes | sigchat's screen, which never appears, and the network: the robots, as test scripts for Renode are called, do not use it |
 | [Precursor](precursor/README.md) | the device itself, watched over its serial port | about 30 minutes to build and flash, and you need a Precursor | the inside of the running program: there is no debugger, so you see the screen and, through a Raspberry Pi, the serial log |
 
