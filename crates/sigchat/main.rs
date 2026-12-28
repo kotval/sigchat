@@ -1244,6 +1244,7 @@ fn sanitize_inbound_body(s: &str) -> String {
 }
 
 const HOLD_MS: u64 = 5000;
+const HOLD_MARGIN_MS: u64 = 50;
 const HOLD_CAPACITY: usize = 8;
 const HOLD_HARD_CAP: usize = 32;
 
@@ -1669,7 +1670,9 @@ fn wrapped_main() -> ! {
                 while let Ok(deadline_ms) = hold_rx.recv_blocking() {
                     let now = unix_now_ms();
                     if deadline_ms > now {
-                        tt.sleep_ms((deadline_ms - now).min(HOLD_MS) as usize).ok();
+                        // Past the deadline for certain: what is not due yet when this wakes the main loop
+                        // stays held, and nothing wakes it again.
+                        tt.sleep_ms(((deadline_ms - now).min(HOLD_MS) + HOLD_MARGIN_MS) as usize).ok();
                     }
                     let _ = xous::send_message(
                         timer_cid,
